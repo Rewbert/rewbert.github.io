@@ -8,6 +8,11 @@ date-iso: "2026-12-29"
 bibliography: references.bib
 csl: ../distributed-haskell/ieee.csl
 link-citations: true
+header-includes:
+  - |
+    <style>
+      .post img.graph-diagram { width: auto !important; }
+    </style>
 ---
 
 ## Introduction

@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore bracket abstraction, SKI
+combinators and graph reduction, and implement combinator graph
+transformations in Haskell for MicroHs partial evaluation.">
+    <title>Robert Krook - Posts - Bracket Abstraction over Combinator
+Graphs</title>
+    <link rel="canonical" href="https://www.krook.dev/posts/graphbracket/post.html">
+    <link rel="icon" href="/resources/me.jpg" type="image/jpeg">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Bracket Abstraction over
+Combinator Graphs">
+    <meta property="og:description" content="Explore bracket
+abstraction, SKI combinators and graph reduction, and implement
+combinator graph transformations in Haskell for MicroHs partial
+evaluation.">
+    <meta property="og:url" content="https://www.krook.dev/posts/graphbracket/post.html">
+    <meta property="og:image" content="https://www.krook.dev/resources/me.jpg">
+    <meta property="og:site_name" content="Robert Krook">
+    <meta property="article:published_time" content="2026-12-29">
+    <meta property="article:author" content="https://www.krook.dev">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:site" content="@Rewbert">
+    <meta name="twitter:title" content="Bracket Abstraction over
+Combinator Graphs">
+    <meta name="twitter:description" content="Explore bracket
+abstraction, SKI combinators and graph reduction, and implement
+combinator graph transformations in Haskell for MicroHs partial
+evaluation.">
+    <meta name="twitter:image" content="https://www.krook.dev/resources/me.jpg">
+
+    <!-- JSON-LD: Article -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "Bracket Abstraction over Combinator Graphs",
+      "description": "Explore bracket abstraction, SKI combinators and
+graph reduction, and implement combinator graph transformations in
+Haskell for MicroHs partial evaluation.",
+      "image": "https://www.krook.dev/resources/me.jpg",
+      "keywords": "haskell, bracket abstraction, combinator graphs,
+combinatory logic, ski combinators, graph reduction, lambda calculus,
+functional language compilation, microhs, microhaskell, partial
+evaluation, lazy evaluation, pattern matching, haskell views",
+      "author": {"@type": "Person", "name": "Robert Krook", "url": "https://www.krook.dev"},
+      "datePublished": "2026-12-29",
+      "url": "https://www.krook.dev/posts/graphbracket/post.html",
+      "inLanguage": "en"
+    }
+    </script>
+
+    <!-- styling -->
+    <link rel="stylesheet" href="../../style/style.css">
+
+    <!-- ubuntu sans font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet">
+
+    <!-- post typography: keeps markdown free of per-element style/class litter -->
+    <style>
+      body {
+        font-family: "Ubuntu Sans", sans-serif;
+        font-optical-sizing: auto;
+        font-weight: 350;
+        font-style: normal;
+        font-size: 20px;
+      }
+      h2 { font-size: 32px; margin-top: 1.4em; }
+      h3, h4, h5, h6 { font-size: 26px; margin-top: 1.2em; }
+      img { max-width: 100%; height: auto; display: block; margin: 1em auto; }
+      figure { margin: 1.4em auto; text-align: center; }
+      .subfigures { display: flex; flex-wrap: wrap; gap: 1em; justify-content: center; align-items: flex-start; }
+      .subfigures figure { flex: 1 1 280px; margin: 0; }
+      div.csl-entry { clear: both; margin-bottom: 0.5em; font-size: 0.85em; }
+      div.csl-left-margin { float: left; min-width: 2.5em; }
+      div.csl-right-inline { margin-left: 2.5em; }
+      figcaption { font-size: 16px; font-style: italic; color: #555; margin-top: 0.4em; }
+      pre {
+        overflow-x: auto;
+        background-color: #f6f6f6;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 12px 16px;
+      }
+      code { font-family: Consolas, Monaco, "Ubuntu Mono", monospace; font-size: 0.8em; }
+    </style>
+
+    <!-- pandoc's own build-time syntax highlighting (skylighting) - no client-side JS needed -->
+    <style>
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+    </style>
+  </head>
+  <body>
+
+    <!-- landing page information with my face and some text -->
+    <div style="align-items: center; margin: auto; max-width: fit-content">
+      <img src="../../resources/me.jpg" style="border-radius: 50%; margin: auto; display: block" class="landing-image" alt="image depicting Robert Krook, a functional programmer based in Gothenburg">
+      <h1 class="ubuntu-font" style="text-align: center; font-size: 38px">Robert Krook</h1>
+      <hr>
+      <p class="ubuntu-font" style="text-align: center; font-size: 24px;">
+        <a class="link-style-underline" href="../../index.html">Front page</a> /
+        <a class="link-style-underline" href="../../pages/posts.html">Posts</a>
+      </p>
+    </div>
+
+    <div class="post">
+      <hr>
+      <h1 class="ubuntu-font" style="font-size: 40px; text-align: center; text-decoration: underline;">Bracket
+Abstraction over Combinator Graphs</h1>
+
+      <h2 id="introduction">Introduction</h2>
+      <p>Having spent the past six months preparing for and defending my
+      PhD thesis, I finally have some time for hacking. My current
+      research involves combinator graph reduction and all the
+      interesting mechanisms that entails. Recently, I needed to
+      implement bracket abstraction, a well-known algorithm for
+      compiling lambda terms to combinators, over a graph. Implementing
+      the algorithm was no problem, but the heap operations obscured the
+      concise rules of the classical version.</p>
+      <p>In this post, I introduce bracket abstraction and graph
+      reduction, then show how I separate the abstraction rules from the
+      operations that inspect and build the graph. The result is a
+      function that feels “beautifully functional”, and something I
+      would be happy to show my advisors!</p>
+      <h2 id="combinators">Combinators</h2>
+      <p>Combinatory logic is more than a hundred years old. In 1920,
+      Moses Schönfinkel gave a lecture on the subject to the Göttingen
+      Mathematical Society. Heinrich Behmann prepared it for publication
+      in 1924<span class="citation"
+      data-cites="schonfinkel1924bausteine"><a
+      href="#ref-schonfinkel1924bausteine"
+      role="doc-biblioref">[1]</a></span>. A central topic of
+      combinatory logic is the treatment and elimination of quantified
+      variables. Haskell Curry<span class="citation"
+      data-cites="curry1930grundlagen"><a
+      href="#ref-curry1930grundlagen"
+      role="doc-biblioref">[2]</a></span> encountered Schönfinkel’s
+      paper while working on similar problems and went on to spend much
+      of his career developing the theory.</p>
+      <p>There are many combinators, with many uses. For now, I will
+      introduce three: S, K, and I. Together, they are known as the SKI
+      combinators. Their defining equations are:</p>
+      <pre><code>I x     = x
+K x y   = x
+S f g x = f x (g x)</code></pre>
+      <p>Fast forward to 1979. David Turner described how to compile
+      applicative languages to combinators and evaluate the resulting
+      programs with a graph-based runtime, using sharing to support lazy
+      evaluation. His paper <span class="citation"
+      data-cites="DBLP:journals/spe/Turner79"><a
+      href="#ref-DBLP:journals/spe/Turner79"
+      role="doc-biblioref">[3]</a></span> is a gem, and I encourage
+      anyone interested in the subject to read it. It has been hugely
+      influential in how we execute functional programs today.</p>
+      <p>In my work on partial evaluation, I need to apply bracket
+      abstraction to combinator graphs at runtime. Let us first look at
+      the algorithm as it is commonly presented in the literature,
+      operating on tree-shaped expressions.</p>
+      <h2 id="bracket-abstraction">Bracket Abstraction</h2>
+      <p>Suppose a compiler for a lazy functional language such as
+      Haskell has lowered a program to a simple lambda calculus with
+      primitives:</p>
+      <div class="sourceCode" id="cb2"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">Exp</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="ot">=</span> <span class="dt">Var</span> <span class="dt">String</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">Lam</span> <span class="dt">String</span> <span class="dt">Exp</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">App</span> <span class="dt">Exp</span> <span class="dt">Exp</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">Lit</span> <span class="dt">Int</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">Add</span></span></code></pre></div>
+      <p>Bracket abstraction, developed in combinatory logic by
+      Schönfinkel and Curry, turns an expression with bound variables
+      into an equivalent combinator expression. Turner described an
+      optimized version of the algorithm for compiling applicative
+      languages. We extend <code>Exp</code> with constructors for the
+      combinators:</p>
+      <div class="sourceCode" id="cb3"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">Exp</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="ot">=</span> <span class="dt">Var</span> <span class="dt">String</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">Lam</span> <span class="dt">String</span> <span class="dt">Exp</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">App</span> <span class="dt">Exp</span> <span class="dt">Exp</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">Lit</span> <span class="dt">Int</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">Add</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">S</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">K</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">I</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="ot">bracket ::</span> <span class="dt">String</span> <span class="ot">-&gt;</span> <span class="dt">Exp</span> <span class="ot">-&gt;</span> <span class="dt">Exp</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>bracket x (<span class="dt">Var</span> y) <span class="op">|</span> x <span class="op">==</span> y <span class="ot">=</span> <span class="dt">I</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>bracket x (<span class="dt">Lam</span> y e)        <span class="ot">=</span> bracket x (bracket y e)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>bracket x (<span class="dt">App</span> e1 e2)      <span class="ot">=</span> <span class="dt">App</span> (<span class="dt">App</span> <span class="dt">S</span> (bracket x e1)) (bracket x e2)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>bracket _ e                <span class="ot">=</span> <span class="dt">App</span> <span class="dt">K</span> e</span></code></pre></div>
+      <p>Notice that the right-hand sides of bracket contain no
+      <code>Lam</code>. The output contains no bound variables, so an
+      evaluator no longer has to worry about variable capture, renaming,
+      or other such nonsense.</p>
+      <p>There is a cost, however. The reduction rule for <code>S</code>
+      uses <code>x</code> twice. With a tree-shaped representation, the
+      two copies cannot share their work, so <code>x</code> may be
+      reduced twice.</p>
+      <p>The size of the generated expressions is another problem. Each
+      application produces two new applications and an <code>S</code>,
+      in addition to the results of the recursive calls. Consider this
+      simple example:</p>
+      <div class="sourceCode" id="cb4"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>λx<span class="op">.</span> λy<span class="op">.</span> a y x</span></code></pre></div>
+      <p>Bracket abstraction produces:</p>
+      <div class="sourceCode" id="cb5"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="dt">S</span> (<span class="dt">S</span> (<span class="dt">K</span> <span class="dt">S</span>) (<span class="dt">S</span> (<span class="dt">S</span> (<span class="dt">K</span> <span class="dt">S</span>) (<span class="dt">S</span> (<span class="dt">K</span> <span class="dt">K</span>) (<span class="dt">K</span> a))) (<span class="dt">K</span> <span class="dt">I</span>))) (<span class="dt">S</span> (<span class="dt">K</span> <span class="dt">K</span>) <span class="dt">I</span>)</span></code></pre></div>
+      <p>Bracket abstraction can produce exponential growth in the
+      nesting depth of lambdas. To combat this, Turner used
+      simplification rules to produce shorter expressions during
+      abstraction. For example, <code>S (K e1) (K e2)</code> simplifies
+      to <code>K (e1 e2)</code>, reducing four applications and five
+      nodes to two applications and three nodes. Some simplifications
+      use additional combinators. Two of them, B and C, have these
+      definitions:</p>
+      <pre><code>B f g x = f (g x)
+C f y x = f x y</code></pre>
+      <p>For example, <code>S (K f) g</code> can be shortened to
+      <code>B f g</code>, and <code>S f (K y)</code> to
+      <code>C f y</code>. MicroHs uses further combinators to keep
+      expressions compact. Here are its simplification equations; you do
+      not need to understand every rule to follow the implementation
+      below:</p>
+      <div class="sourceCode" id="cb7"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="dt">S</span> <span class="dt">K</span> e              <span class="ot">=</span> <span class="dt">I</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="dt">S</span> (<span class="dt">K</span> e1) (<span class="dt">K</span> e2)    <span class="ot">=</span> <span class="dt">K</span> (e1 e2)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="dt">S</span> (<span class="dt">K</span> e1) <span class="dt">I</span>         <span class="ot">=</span> e1</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="dt">S</span> (<span class="dt">K</span> e1) e2        <span class="ot">=</span> <span class="dt">B</span> e1 e2</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="dt">S</span> e1 (<span class="dt">K</span> e2)        <span class="ot">=</span> <span class="dt">C</span> e1 e2</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="dt">S</span> (<span class="dt">B</span> e1 e2) e3     <span class="ot">=</span> <span class="dt">S&#39;</span> e1 e2 e3</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="dt">C</span> (<span class="dt">B</span> e1 e2) e3     <span class="ot">=</span> <span class="dt">C&#39;</span> e1 e2 e3</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="dt">C</span> op e             <span class="ot">=</span> <span class="fu">flip</span><span class="op">-</span>op e</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="dt">C</span> (<span class="dt">C</span> <span class="dt">I</span> e2) e3      <span class="ot">=</span> <span class="dt">P</span> e2 e3</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="dt">B</span> (<span class="dt">B</span> <span class="dt">K</span>) <span class="dt">P</span>          <span class="ot">=</span> <span class="dt">O</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="dt">B</span> <span class="dt">Y</span> (<span class="dt">B</span> <span class="dt">K</span> e)        <span class="ot">=</span> e</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="dt">B</span> <span class="dt">C</span> (<span class="dt">C</span> <span class="dt">I</span>)          <span class="ot">=</span> <span class="dt">P</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="dt">B</span> <span class="dt">I</span> e              <span class="ot">=</span> e</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="dt">K</span> <span class="dt">I</span>                <span class="ot">=</span> <span class="dt">A</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="dt">C</span> <span class="dt">I</span>                <span class="ot">=</span> <span class="dt">U</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="dt">B</span> <span class="dt">B</span>                <span class="ot">=</span> <span class="dt">B&#39;</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="dt">Y</span> (<span class="dt">K</span> e)            <span class="ot">=</span> e</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="dt">K</span> x y              <span class="ot">=</span> x</span></code></pre></div>
+      <p>Applying these rules to the large expression above simplifies
+      it to <code>B (S a) K</code>. Turner writes that his optimisations
+      are “an integral part of the abstraction algorithm and the
+      long-winded form of the code never comes into existence”. MicroHs
+      follows the same idea and simplifies expressions during
+      abstraction.</p>
+      <p>For our example, this produces <code>C a</code> rather than
+      <code>B (S a) K</code>: by the time we abstract over
+      <code>x</code>, the inner abstraction has already simplified to
+      <code>C a x</code>.</p>
+      <p>The following is a simplified but functional version of this
+      combined abstraction and simplification machinery. I have changed
+      some types for readability and left out a final simplification
+      pass:</p>
+      <div class="sourceCode" id="cb8"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">infixl</span> <span class="dv">9</span> <span class="op">:@</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">Exp</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="ot">=</span> <span class="dt">Var</span> <span class="dt">String</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="op">|</span> <span class="dt">Lam</span> <span class="dt">String</span> <span class="dt">Exp</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="op">|</span> <span class="dt">Exp</span> <span class="op">:@</span> <span class="dt">Exp</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="op">|</span> <span class="dt">Lit</span> <span class="dt">Int</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  <span class="op">|</span> <span class="dt">Prim</span> <span class="dt">String</span>               <span class="co">-- ^ Primitive operations, such as @+@</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>  <span class="op">|</span> <span class="dt">S</span> <span class="op">|</span> <span class="dt">K</span> <span class="op">|</span> <span class="dt">I</span> <span class="op">|</span> <span class="dt">B</span> <span class="op">|</span> <span class="dt">C</span> <span class="op">|</span> <span class="dt">Y</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>  <span class="op">|</span> <span class="dt">S&#39;</span> <span class="op">|</span> <span class="dt">B&#39;</span> <span class="op">|</span> <span class="dt">C&#39;</span> <span class="op">|</span> <span class="dt">C&#39;B</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  <span class="op">|</span> <span class="dt">A</span> <span class="op">|</span> <span class="dt">U</span> <span class="op">|</span> <span class="dt">Z</span> <span class="op">|</span> <span class="dt">P</span> <span class="op">|</span> <span class="dt">R</span> <span class="op">|</span> <span class="dt">O</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  <span class="op">|</span> <span class="dt">K2</span> <span class="op">|</span> <span class="dt">K3</span> <span class="op">|</span> <span class="dt">K4</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="kw">deriving</span> (<span class="dt">Eq</span>, <span class="dt">Show</span>)</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="co">-- | Eliminate all lambdas.</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a><span class="ot">compile ::</span> <span class="dt">Exp</span> <span class="ot">-&gt;</span> <span class="dt">Exp</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>compile (f <span class="op">:@</span> a)  <span class="ot">=</span> compile f <span class="op">:@</span> compile a</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>compile (<span class="dt">Lam</span> x e) <span class="ot">=</span> bracket x e</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>compile e         <span class="ot">=</span> e</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a><span class="co">-- | @bracket x e@ is a lambda-free term equivalent to @\\x. e@.</span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a><span class="ot">bracket ::</span> <span class="dt">String</span> <span class="ot">-&gt;</span> <span class="dt">Exp</span> <span class="ot">-&gt;</span> <span class="dt">Exp</span></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>bracket x (<span class="dt">Var</span> y) <span class="op">|</span> x <span class="op">==</span> y <span class="ot">=</span> <span class="dt">I</span></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>bracket x (f <span class="op">:@</span> a)         <span class="ot">=</span> s (bracket x f) (bracket x a)</span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>bracket x (<span class="dt">Lam</span> y e)        <span class="ot">=</span> bracket x (bracket y e)</span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>bracket _ e                <span class="ot">=</span> <span class="dt">K</span> <span class="op">:@</span> e</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a><span class="co">-- | Smart constructors: build an @S@, @B@, or @C@ application, simplified.</span></span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a><span class="ot">s ::</span> <span class="dt">Exp</span> <span class="ot">-&gt;</span> <span class="dt">Exp</span> <span class="ot">-&gt;</span> <span class="dt">Exp</span></span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>s <span class="dt">K</span>             _         <span class="ot">=</span> <span class="dt">I</span></span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>s (<span class="dt">K</span> <span class="op">:@</span> e1)     (<span class="dt">K</span> <span class="op">:@</span> e2) <span class="ot">=</span> <span class="dt">K</span> <span class="op">:@</span> (e1 <span class="op">:@</span> e2)</span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>s (<span class="dt">K</span> <span class="op">:@</span> e1)     <span class="dt">I</span>         <span class="ot">=</span> e1</span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>s (<span class="dt">K</span> <span class="op">:@</span> e1)     e2        <span class="ot">=</span> b e1 e2</span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>s e1            (<span class="dt">K</span> <span class="op">:@</span> e2) <span class="ot">=</span> c e1 e2</span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a>s (<span class="dt">B</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2) e3      <span class="ot">=</span> <span class="dt">S&#39;</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2 <span class="op">:@</span> e3</span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>s e1            e2        <span class="ot">=</span> <span class="dt">S</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2</span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a><span class="ot">b ::</span> <span class="dt">Exp</span> <span class="ot">-&gt;</span> <span class="dt">Exp</span> <span class="ot">-&gt;</span> <span class="dt">Exp</span></span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>b (<span class="dt">B</span> <span class="op">:@</span> <span class="dt">K</span>) <span class="dt">P</span>             <span class="ot">=</span> <span class="dt">O</span></span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a>b <span class="dt">Y</span>        (<span class="dt">B</span> <span class="op">:@</span> <span class="dt">K</span> <span class="op">:@</span> e) <span class="ot">=</span> e</span>
+<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>b <span class="dt">C</span>        (<span class="dt">C</span> <span class="op">:@</span> <span class="dt">I</span>)      <span class="ot">=</span> <span class="dt">P</span></span>
+<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>b <span class="dt">I</span>        e             <span class="ot">=</span> e</span>
+<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a>b e1       e2            <span class="ot">=</span> <span class="dt">B</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2</span>
+<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a><span class="ot">c ::</span> <span class="dt">Exp</span> <span class="ot">-&gt;</span> <span class="dt">Exp</span> <span class="ot">-&gt;</span> <span class="dt">Exp</span></span>
+<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a>c (<span class="dt">B</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2) e3 <span class="ot">=</span> <span class="dt">C&#39;</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2 <span class="op">:@</span> e3</span>
+<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a>c (<span class="dt">C</span> <span class="op">:@</span> <span class="dt">I</span> <span class="op">:@</span> e2)  e3 <span class="ot">=</span> <span class="dt">P</span> <span class="op">:@</span> e2 <span class="op">:@</span> e3</span>
+<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a>c e1              e2 <span class="ot">=</span> <span class="dt">C</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2</span></code></pre></div>
+      <p>There is no need to read every rule. What matters here is how
+      directly the code expresses the equations.</p>
+      <p>MicroHs compiles each top-level definition separately.
+      References between definitions remain as named references, so the
+      resulting program retains that sharing rather than expanding every
+      referenced definition into each use.</p>
+      <h2 id="graph-reduction">Graph Reduction</h2>
+      <p>Bracket abstraction operates on a tree, and the reduction rules
+      can duplicate work. In his 1971 doctoral thesis<span
+      class="citation" data-cites="wadsworth1971"><a
+      href="#ref-wadsworth1971" role="doc-biblioref">[4]</a></span>,
+      Christopher Wadsworth described graph reduction for the lambda
+      calculus, using sharing to avoid repeated reduction of
+      expressions. Turner cites Wadsworth’s work and applies graph
+      reduction to combinators.</p>
+      <p>The idea is to construct a graph representing the combinator
+      expression and mutate it as we apply reduction rules. When we
+      overwrite a subgraph with its evaluated form, later visits to that
+      node can reuse the result. Recall the rule for <code>S</code>:</p>
+      <div class="sourceCode" id="cb9"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="dt">S</span> f g x <span class="ot">=</span> f x (g x)</span></code></pre></div>
+      <p>The right-hand side mentions <code>x</code> twice. We start
+      with a graph for <code>S f g x</code>:</p>
+      <figure>
+      <img src="graphics/Bracket%20Abstraction%20over%20Graphs/sfgx.png"
+      class="graph-diagram" alt="Graph of S f g x" />
+      <figcaption aria-hidden="true">Graph of S f g x</figcaption>
+      </figure>
+      <p>We then apply the rule by mutating the graph, making both
+      occurrences point to the same <code>x</code>:</p>
+      <figure>
+      <img src="graphics/Bracket%20Abstraction%20over%20Graphs/fxgx.png"
+      class="graph-diagram"
+      alt="Graph of f x (g x), with both occurrences of x shared" />
+      <figcaption aria-hidden="true">Graph of f x (g x), with both
+      occurrences of x shared</figcaption>
+      </figure>
+      <p>When we reduce <code>x</code> to a value, we update its node in
+      place, so subsequent visits can reuse the result. We have also
+      overwritten the root of the original graph. Anyone holding a
+      pointer to <code>S f g x</code> will now see
+      <code>(f x) (g x)</code>.</p>
+      <p>Now consider <code>K</code>:</p>
+      <div class="sourceCode" id="cb10"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="dt">K</span> x y <span class="ot">=</span> x</span></code></pre></div>
+      <p>Its graph looks like this:</p>
+      <figure>
+      <img src="graphics/Bracket%20Abstraction%20over%20Graphs/kxy.png"
+      class="graph-diagram" alt="Graph of K x y" />
+      <figcaption aria-hidden="true">Graph of K x y</figcaption>
+      </figure>
+      <p>Applying the rule requires a little care. It discards the
+      second argument and returns the first, but it does not modify
+      <code>x</code>. To make a pointer to <code>K x y</code> lead to
+      <code>x</code>, we overwrite the original root with an
+      <em>indirection node</em> that points to <code>x</code>:</p>
+      <figure>
+      <img src="graphics/Bracket%20Abstraction%20over%20Graphs/x.png"
+      class="graph-diagram"
+      alt="Graph of K x y reduced to an indirection to x" />
+      <figcaption aria-hidden="true">Graph of K x y reduced to an
+      indirection to x</figcaption>
+      </figure>
+      <p>Following the original pointer to <code>x</code> now takes two
+      reads. That may seem costly, but indirection nodes are
+      <em>collapsed</em> during garbage collection.</p>
+      <p>Finally, consider <code>Y</code>, the combinator that encodes
+      recursion:</p>
+      <div class="sourceCode" id="cb11"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>n<span class="op">@</span>(<span class="dt">Y</span> f) <span class="ot">=</span> f n</span></code></pre></div>
+      <p>The rule names the application <code>Y f</code> as
+      <code>n</code> and refers to that same application on the
+      right-hand side. The diagrams show the effect:</p>
+      <figure>
+      <img src="graphics/Bracket%20Abstraction%20over%20Graphs/yf.png"
+      class="graph-diagram" alt="Graph of Y f" />
+      <figcaption aria-hidden="true">Graph of Y f</figcaption>
+      </figure>
+      <figure>
+      <img src="graphics/Bracket%20Abstraction%20over%20Graphs/fn.png"
+      class="graph-diagram"
+      alt="Cyclic graph of f n after reducing n = Y f" />
+      <figcaption aria-hidden="true">Cyclic graph of f n after reducing
+      n = Y f</figcaption>
+      </figure>
+      <p>The rewritten graph contains a cycle. This lets us encode
+      recursive functions and reduce them at runtime.</p>
+      <p>Graph reduction is a lot of fun, and I could go on about it.
+      But that is not what this post is about, so I will stop here and
+      refer the curious reader to Turner’s paper.</p>
+      <h2 id="bracket-abstraction-on-a-graph">Bracket Abstraction on a
+      Graph</h2>
+      <p>I am currently doing some exciting research on partial
+      evaluation of combinator graphs, and I frequently need to apply
+      bracket abstraction and simplification to a <em>graph</em> rather
+      than a tree. The algorithm is not much more difficult, but the
+      graph representation requires some care:</p>
+      <ul>
+      <li>Turner’s bracket function takes an expression and returns
+      another expression. In my implementation, the result is
+      represented by new nodes on the heap.</li>
+      <li>My graphs can contain cycles, so the traversal must detect
+      them to avoid looping forever.</li>
+      </ul>
+      <p>Evaluation and abstraction take place in an <code>Eval</code>
+      monad, which models a heap of cells. It provides operations for
+      reading, updating, and allocating cells. We can imagine an API
+      like this:</p>
+      <div class="sourceCode" id="cb12"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">Eval</span> a <span class="co">-- a Monad</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="kw">newtype</span> <span class="dt">Ptr</span> <span class="ot">=</span> <span class="dt">Int</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">Node</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="ot">=</span> <span class="dt">App</span> <span class="dt">Ptr</span> <span class="dt">Ptr</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">Ind</span> <span class="dt">Ptr</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">Lit</span> <span class="dt">Lit</span> <span class="co">-- Lit type omitted</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">Prim</span> <span class="dt">String</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="ot">alloc     ::</span> <span class="dt">Node</span> <span class="ot">-&gt;</span> <span class="dt">Eval</span> <span class="dt">Ptr</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="ot">mkApp     ::</span> <span class="dt">Ptr</span> <span class="ot">-&gt;</span> <span class="dt">Ptr</span> <span class="ot">-&gt;</span> <span class="dt">Eval</span> <span class="dt">Ptr</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="ot">update    ::</span> <span class="dt">Ptr</span> <span class="ot">-&gt;</span> <span class="dt">Node</span> <span class="ot">-&gt;</span> <span class="dt">Eval</span> ()</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="ot">nodeAt    ::</span> <span class="dt">Ptr</span> <span class="ot">-&gt;</span> <span class="dt">Eval</span> <span class="dt">Node</span> <span class="co">-- follows indirections, for simplicity</span></span></code></pre></div>
+      <p>I often build graphs containing a dummy node and later abstract
+      over the graph to remove it. To represent these nodes, I add a
+      <code>Dummy String</code> constructor to <code>Node</code>.
+      Dummies play the same role as variables in Turner’s algorithm.</p>
+      <p>Showing the entire implementation with this API would take too
+      much space, so let us focus on the last group of simplification
+      rules:</p>
+      <div class="sourceCode" id="cb13"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ot">c ::</span> <span class="dt">Exp</span> <span class="ot">-&gt;</span> <span class="dt">Exp</span> <span class="ot">-&gt;</span> <span class="dt">Exp</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>c (<span class="dt">B</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2) e3 <span class="ot">=</span> <span class="dt">C&#39;</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2 <span class="op">:@</span> e3</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>c (<span class="dt">C</span> <span class="op">:@</span> <span class="dt">I</span> <span class="op">:@</span> e2)  e3 <span class="ot">=</span> <span class="dt">P</span> <span class="op">:@</span> e2 <span class="op">:@</span> e3</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>c e1              e2 <span class="ot">=</span> <span class="dt">C</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2</span></code></pre></div>
+      <p>Using the heap API, we might implement these rules as
+      follows:</p>
+      <div class="sourceCode" id="cb14"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ot">c ::</span> <span class="dt">Ptr</span> <span class="ot">-&gt;</span> <span class="dt">Ptr</span> <span class="ot">-&gt;</span> <span class="dt">Eval</span> <span class="dt">Ptr</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>c l r <span class="ot">=</span> <span class="kw">do</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  nl <span class="ot">&lt;-</span> nodeAt l</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">case</span> nl <span class="kw">of</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">App</span> f e2 <span class="ot">-&gt;</span> <span class="kw">do</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>      nf <span class="ot">&lt;-</span> nodeAt f</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>      <span class="kw">case</span> nf <span class="kw">of</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>        <span class="dt">App</span> g e1 <span class="ot">-&gt;</span> <span class="kw">do</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>          ng <span class="ot">&lt;-</span> nodeAt g</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>          <span class="kw">case</span> ng <span class="kw">of</span></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>            <span class="dt">Prim</span> <span class="st">&quot;B&quot;</span> <span class="ot">-&gt;</span> <span class="kw">do</span>            <span class="co">-- C (B e1 e2) r = C&#39; e1 e2 r</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>              c&#39; <span class="ot">&lt;-</span> alloc (<span class="dt">Prim</span> <span class="st">&quot;C&#39;&quot;</span>)</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>              x  <span class="ot">&lt;-</span> mkApp c&#39; e1</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>              y  <span class="ot">&lt;-</span> mkApp x e2</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>              mkApp y r</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>            <span class="dt">Prim</span> <span class="st">&quot;C&quot;</span> <span class="ot">-&gt;</span> <span class="kw">do</span></span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>              ne1 <span class="ot">&lt;-</span> nodeAt e1</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>              <span class="kw">case</span> ne1 <span class="kw">of</span></span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>                <span class="dt">Prim</span> <span class="st">&quot;I&quot;</span> <span class="ot">-&gt;</span> <span class="kw">do</span>        <span class="co">-- C (C I e2) r = P e2 r</span></span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a>                  p <span class="ot">&lt;-</span> alloc (<span class="dt">Prim</span> <span class="st">&quot;P&quot;</span>)</span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a>                  x <span class="ot">&lt;-</span> mkApp p e2</span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a>                  mkApp x r</span>
+<span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a>                _ <span class="ot">-&gt;</span> noRule</span>
+<span id="cb14-24"><a href="#cb14-24" aria-hidden="true" tabindex="-1"></a>            _ <span class="ot">-&gt;</span> noRule</span>
+<span id="cb14-25"><a href="#cb14-25" aria-hidden="true" tabindex="-1"></a>        _ <span class="ot">-&gt;</span> noRule</span>
+<span id="cb14-26"><a href="#cb14-26" aria-hidden="true" tabindex="-1"></a>    _ <span class="ot">-&gt;</span> noRule</span>
+<span id="cb14-27"><a href="#cb14-27" aria-hidden="true" tabindex="-1"></a>  <span class="kw">where</span></span>
+<span id="cb14-28"><a href="#cb14-28" aria-hidden="true" tabindex="-1"></a>    noRule <span class="ot">=</span> <span class="kw">do</span>                       <span class="co">-- C l r</span></span>
+<span id="cb14-29"><a href="#cb14-29" aria-hidden="true" tabindex="-1"></a>      k <span class="ot">&lt;-</span> alloc (<span class="dt">Prim</span> <span class="st">&quot;C&quot;</span>)</span>
+<span id="cb14-30"><a href="#cb14-30" aria-hidden="true" tabindex="-1"></a>      x <span class="ot">&lt;-</span> mkApp k l</span>
+<span id="cb14-31"><a href="#cb14-31" aria-hidden="true" tabindex="-1"></a>      mkApp x r</span></code></pre></div>
+      <p>This version works, but the graph operations obscure the simple
+      equations. The function reads cells, checks whether a rule
+      applies, and builds the result. Each read also needs a fallback
+      for a node that does not match.</p>
+      <p>Cycles add another concern: the traversal must remember which
+      cells it has abstracted and reserve a result cell before visiting
+      each node’s children. That machinery matters, but I will leave it
+      out here.</p>
+      <p>Can we retain the concise equations when abstracting over a
+      graph? <strong>Yes!</strong> We can separate the algorithm into
+      three phases: reading, rule matching, and building.</p>
+      <h3 id="view">View</h3>
+      <p>To obtain a pure view of the heap, I take inspiration from
+      Philip Wadler’s 1987 POPL paper, <em>Views: A Way for Pattern
+      Matching to Cohabit with Data Abstraction</em><span
+      class="citation" data-cites="DBLP:conf/popl/Wadler87"><a
+      href="#ref-DBLP:conf/popl/Wadler87"
+      role="doc-biblioref">[5]</a></span>. A view lets us observe a
+      value through a representation different from its underlying
+      one.</p>
+      <p>For example, suppose we want to match both the first and last
+      elements of a list. We can write a function that returns those
+      elements along with the list between them:</p>
+      <div class="sourceCode" id="cb15"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ot">ends ::</span> [a] <span class="ot">-&gt;</span> <span class="dt">Maybe</span> (a, [a], a)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>ends (x <span class="op">:</span> rest<span class="op">@</span>(_ <span class="op">:</span> _)) <span class="ot">=</span> <span class="dt">Just</span> (x, <span class="fu">init</span> rest, <span class="fu">last</span> rest)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>ends _                  <span class="ot">=</span> <span class="dt">Nothing</span></span></code></pre></div>
+      <p>The result is a <code>Maybe</code> because a list may be too
+      short to have both a first and a last element. We can call
+      <code>ends</code> in a pattern guard. For example, this function
+      checks whether a list is a palindrome:</p>
+      <div class="sourceCode" id="cb16"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ot">palindrome ::</span> <span class="dt">Eq</span> a <span class="ot">=&gt;</span> [a] <span class="ot">-&gt;</span> <span class="dt">Bool</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>palindrome xs</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="op">|</span> <span class="dt">Just</span> (x, mid, y) <span class="ot">&lt;-</span> ends xs <span class="ot">=</span> x <span class="op">==</span> y <span class="op">&amp;&amp;</span> palindrome mid</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="op">|</span> <span class="fu">otherwise</span>                   <span class="ot">=</span> <span class="dt">True</span></span></code></pre></div>
+      <p>The guard <code>Just (x, mid, y) &lt;- ends xs</code> computes
+      an alternative representation of the list and matches against
+      it.</p>
+      <p>We can do something similar with the heap. We extract the pure
+      heap object from <code>Eval</code> and construct a lazy view of
+      its graph. First, we define the shapes that our rules need to
+      inspect:</p>
+      <div class="sourceCode" id="cb17"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- | The shape of a cell</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">Shape</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    <span class="ot">=</span> <span class="dt">Comb</span> <span class="dt">String</span> <span class="co">-- ^ Primitive combinator</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">Ap</span> <span class="dt">V</span> <span class="dt">V</span>      <span class="co">-- ^ Application</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">Pending</span>     <span class="co">-- ^ Reserved cell whose contents are not yet decided</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">Other</span>       <span class="co">-- ^ Any node that the rules never need to know about</span></span></code></pre></div>
+      <p>The <code>Ap</code> constructor refers to <code>V</code>, our
+      type for views:</p>
+      <div class="sourceCode" id="cb18"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- | The view of a cell.</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">V</span> <span class="ot">=</span> <span class="dt">V</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    {<span class="ot"> vPtr   ::</span> <span class="dt">Ptr</span>   <span class="co">-- ^ Pointer into the heap</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    ,<span class="ot"> vShape ::</span> <span class="dt">Shape</span> <span class="co">-- ^ Shape of the graph at that pointer</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    }</span></code></pre></div>
+      <p>The underlying heap object of the <code>Eval</code> monad has
+      an API like this:</p>
+      <div class="sourceCode" id="cb19"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">Heap</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="fu">lookup</span><span class="ot"> ::</span> <span class="dt">Ptr</span> <span class="ot">-&gt;</span> <span class="dt">Heap</span> <span class="ot">-&gt;</span> <span class="dt">Node</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="ot">alloc  ::</span> <span class="dt">Node</span> <span class="ot">-&gt;</span> <span class="dt">Heap</span> <span class="ot">-&gt;</span> (<span class="dt">Ptr</span>, <span class="dt">Heap</span>)</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="ot">update ::</span> <span class="dt">Ptr</span> <span class="ot">-&gt;</span> <span class="dt">Node</span> <span class="ot">-&gt;</span> <span class="dt">Heap</span> <span class="ot">-&gt;</span> <span class="dt">Heap</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="co">-- more, unimportant for this post</span></span></code></pre></div>
+      <p>The view function takes a heap, a pointer, and a list of cells
+      that have been reserved for results but not yet filled. My
+      implementation uses this list when abstracting cyclic graphs, so
+      the rules do not inspect a result before it exists. The examples
+      below leave out the machinery for cycles and therefore always pass
+      an empty list. The function returns a <code>V</code>:</p>
+      <div class="sourceCode" id="cb20"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- | View a cell of the heap</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="ot">view ::</span> [<span class="dt">Ptr</span>] <span class="ot">-&gt;</span> <span class="dt">Heap</span> <span class="ot">-&gt;</span> <span class="dt">Ptr</span> <span class="ot">-&gt;</span> <span class="dt">V</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>view pending h <span class="ot">=</span> go []</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">where</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">-- seen guards against cycles of indirections</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>    go seen p</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>        <span class="op">|</span> p <span class="ot">`elem`</span> pending <span class="ot">=</span> <span class="dt">V</span> p <span class="dt">Pending</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>        <span class="op">|</span> p <span class="ot">`elem`</span> seen    <span class="ot">=</span> <span class="dt">V</span> p <span class="dt">Other</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>        <span class="op">|</span> <span class="fu">otherwise</span> <span class="ot">=</span> <span class="kw">case</span> H.lookup p h <span class="kw">of</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>            <span class="dt">Ind</span> q   <span class="ot">-&gt;</span> go (p <span class="op">:</span> seen) q</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>            <span class="co">-- The recursive calls to go are lazy</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>            <span class="dt">App</span> f a <span class="ot">-&gt;</span> <span class="dt">V</span> p (<span class="dt">Ap</span> (go [] f) (go [] a))</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>            <span class="dt">Prim</span> c  <span class="ot">-&gt;</span> <span class="dt">V</span> p (<span class="dt">Comb</span> c)</span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>            _       <span class="ot">-&gt;</span> <span class="dt">V</span> p <span class="dt">Other</span></span></code></pre></div>
+      <p>The function looks up a heap node and constructs a
+      <code>V</code>. Its recursive calls for application nodes are
+      lazy, so it only looks as far into the graph as a consumer
+      demands.</p>
+      <p>Pattern synonyms let us match the shape without mentioning the
+      pointer:</p>
+      <div class="sourceCode" id="cb21"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">infixl</span> <span class="dv">9</span> <span class="op">:@</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="co">-- | Match an application</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span><span class="ot"> (:@) ::</span> <span class="dt">V</span> <span class="ot">-&gt;</span> <span class="dt">V</span> <span class="ot">-&gt;</span> <span class="dt">V</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> f <span class="op">:@</span> a <span class="ot">&lt;-</span> <span class="dt">V</span> _ (<span class="dt">Ap</span> f a)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="co">-- | Match a primitive combinator</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> <span class="dt">Cmb</span><span class="ot"> ::</span> <span class="dt">String</span> <span class="ot">-&gt;</span> <span class="dt">V</span></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> <span class="dt">Cmb</span> c <span class="ot">&lt;-</span> <span class="dt">V</span> _ (<span class="dt">Comb</span> c)</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> <span class="dt">S</span>, <span class="dt">K</span>, <span class="dt">I</span>, <span class="dt">B</span>, <span class="dt">C</span>, <span class="dt">P</span>, <span class="dt">Y</span><span class="ot"> ::</span> <span class="dt">V</span></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> <span class="dt">S</span> <span class="ot">&lt;-</span> <span class="dt">Cmb</span> <span class="st">&quot;S&quot;</span></span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> <span class="dt">K</span> <span class="ot">&lt;-</span> <span class="dt">Cmb</span> <span class="st">&quot;K&quot;</span></span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> <span class="dt">I</span> <span class="ot">&lt;-</span> <span class="dt">Cmb</span> <span class="st">&quot;I&quot;</span></span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> <span class="dt">B</span> <span class="ot">&lt;-</span> <span class="dt">Cmb</span> <span class="st">&quot;B&quot;</span></span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> <span class="dt">C</span> <span class="ot">&lt;-</span> <span class="dt">Cmb</span> <span class="st">&quot;C&quot;</span></span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> <span class="dt">P</span> <span class="ot">&lt;-</span> <span class="dt">Cmb</span> <span class="st">&quot;P&quot;</span></span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> <span class="dt">Y</span> <span class="ot">&lt;-</span> <span class="dt">Cmb</span> <span class="st">&quot;Y&quot;</span></span></code></pre></div>
+      <p>We can now match the shape of a heap graph:</p>
+      <div class="sourceCode" id="cb22"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- | Does the graph have the shape S K I?</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="ot">isSKI ::</span> <span class="dt">V</span> <span class="ot">-&gt;</span> <span class="dt">Bool</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>isSKI (<span class="dt">S</span> <span class="op">:@</span> <span class="dt">K</span> <span class="op">:@</span> <span class="dt">I</span>) <span class="ot">=</span> <span class="dt">True</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>isSKI _             <span class="ot">=</span> <span class="dt">False</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="ot">checkSKI ::</span> <span class="dt">Ptr</span> <span class="ot">-&gt;</span> <span class="dt">Eval</span> <span class="dt">Bool</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>checkSKI p <span class="ot">=</span> <span class="kw">do</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    h <span class="ot">&lt;-</span> gets heap</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">return</span> (isSKI (view [] h p))</span></code></pre></div>
+      <p>The function <code>isSKI</code> can inspect the graph without
+      knowing about pointers, heaps, or the <code>Eval</code> monad.
+      Internally, <code>view</code> uses an unsafe heap lookup, which
+      crashes if the cell is not allocated. A safe lookup returning
+      <code>Maybe</code> is available, but nesting many such lookups
+      makes the code harder to read.</p>
+      <h3 id="build">Build</h3>
+      <p>Now that we can read the heap, we turn to writing it. A rule
+      should describe what it wants to allocate without writing anything
+      itself. We represent that description with a
+      <code>Term</code>:</p>
+      <div class="sourceCode" id="cb23"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- | A term to build</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">Term</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    <span class="ot">=</span> <span class="dt">TPtr</span> <span class="dt">Ptr</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">TComb</span> <span class="dt">String</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">|</span> <span class="dt">TApp</span> <span class="dt">Term</span> <span class="dt">Term</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">deriving</span> (<span class="dt">Eq</span>, <span class="dt">Show</span>)</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a><span class="kw">infixl</span> <span class="dv">9</span> <span class="op">.@</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a><span class="co">-- | Application</span></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a><span class="ot">(.@) ::</span> <span class="dt">Term</span> <span class="ot">-&gt;</span> <span class="dt">Term</span> <span class="ot">-&gt;</span> <span class="dt">Term</span></span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>(<span class="op">.@</span>) <span class="ot">=</span> <span class="dt">TApp</span></span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a><span class="co">-- | A primitive combinator</span></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a><span class="ot">comb ::</span> <span class="dt">String</span> <span class="ot">-&gt;</span> <span class="dt">Term</span></span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a>comb <span class="ot">=</span> <span class="dt">TComb</span></span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a><span class="co">-- | Refer to a viewed cell</span></span>
+<span id="cb23-19"><a href="#cb23-19" aria-hidden="true" tabindex="-1"></a><span class="ot">ptr ::</span> <span class="dt">V</span> <span class="ot">-&gt;</span> <span class="dt">Term</span></span>
+<span id="cb23-20"><a href="#cb23-20" aria-hidden="true" tabindex="-1"></a>ptr <span class="ot">=</span> <span class="dt">TPtr</span> <span class="op">.</span> vPtr</span></code></pre></div>
+      <p>The <code>.@</code> operator constructs applications in a
+      <code>Term</code>; it is distinct from the <code>:@</code> pattern
+      used for views. Once a rule has constructed a <code>Term</code>,
+      <code>build</code> performs the heap operations:</p>
+      <div class="sourceCode" id="cb24"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- | Allocate a term on the heap</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="ot">build ::</span> <span class="dt">Term</span> <span class="ot">-&gt;</span> <span class="dt">Eval</span> <span class="dt">Ptr</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>build (<span class="dt">TPtr</span> q)   <span class="ot">=</span> <span class="fu">return</span> q</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>build (<span class="dt">TComb</span> c)  <span class="ot">=</span> asks (prim c <span class="op">.</span> <span class="fu">snd</span>) <span class="co">-- return Ptr to primitive node</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>build (<span class="dt">TApp</span> x y) <span class="ot">=</span> <span class="kw">do</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    x&#39; <span class="ot">&lt;-</span> build x</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>    y&#39; <span class="ot">&lt;-</span> build y</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    mkApp x&#39; y&#39;</span></code></pre></div>
+      <h3 id="rules">Rules</h3>
+      <p>We can now express the rules as pure functions from views to
+      terms. The resulting equations look much like their counterparts
+      in the MicroHs compiler:</p>
+      <div class="sourceCode" id="cb25"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- | S e1 e2, optimised</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="ot">optS ::</span> <span class="dt">V</span> <span class="ot">-&gt;</span> <span class="dt">V</span> <span class="ot">-&gt;</span> <span class="dt">Term</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>optS <span class="dt">K</span> _                 <span class="ot">=</span> comb <span class="st">&quot;I&quot;</span> <span class="co">-- S K e = I</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>optS (<span class="dt">K</span> <span class="op">:@</span> e1) (<span class="dt">K</span> <span class="op">:@</span> e2) <span class="ot">=</span> comb <span class="st">&quot;K&quot;</span> <span class="op">.@</span> (ptr e1 <span class="op">.@</span> ptr e2)</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>optS (<span class="dt">K</span> <span class="op">:@</span> e1) <span class="dt">I</span>         <span class="ot">=</span> ptr e1</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>optS (<span class="dt">K</span> <span class="op">:@</span> e1) e2        <span class="ot">=</span> optB e1 e2</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>optS e1 (<span class="dt">K</span> <span class="op">:@</span> e2)        <span class="ot">=</span> optC e1 e2</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>optS (<span class="dt">B</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2) e3  <span class="ot">=</span> comb <span class="st">&quot;S&#39;&quot;</span> <span class="op">.@</span> ptr e1 <span class="op">.@</span> ptr e2 <span class="op">.@</span> ptr e3</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>optS e1 e2               <span class="ot">=</span> comb <span class="st">&quot;S&quot;</span> <span class="op">.@</span> ptr e1 <span class="op">.@</span> ptr e2</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a><span class="co">-- | C e1 e2, optimised</span></span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a><span class="ot">optC ::</span> <span class="dt">V</span> <span class="ot">-&gt;</span> <span class="dt">V</span> <span class="ot">-&gt;</span> <span class="dt">Term</span></span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a>optC (<span class="dt">B</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2) e3 <span class="ot">=</span> comb <span class="st">&quot;C&#39;&quot;</span> <span class="op">.@</span> ptr e1 <span class="op">.@</span> ptr e2 <span class="op">.@</span> ptr e3</span>
+<span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a>optC (<span class="dt">C</span> <span class="op">:@</span> <span class="dt">I</span> <span class="op">:@</span> e2) e3  <span class="ot">=</span> comb <span class="st">&quot;P&quot;</span> <span class="op">.@</span> ptr e2 <span class="op">.@</span> ptr e3</span>
+<span id="cb25-15"><a href="#cb25-15" aria-hidden="true" tabindex="-1"></a>optC e1 e2              <span class="ot">=</span> comb <span class="st">&quot;C&quot;</span> <span class="op">.@</span> ptr e1 <span class="op">.@</span> ptr e2</span>
+<span id="cb25-16"><a href="#cb25-16" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb25-17"><a href="#cb25-17" aria-hidden="true" tabindex="-1"></a><span class="co">-- | B e1 e2, optimised</span></span>
+<span id="cb25-18"><a href="#cb25-18" aria-hidden="true" tabindex="-1"></a><span class="ot">optB ::</span> <span class="dt">V</span> <span class="ot">-&gt;</span> <span class="dt">V</span> <span class="ot">-&gt;</span> <span class="dt">Term</span></span>
+<span id="cb25-19"><a href="#cb25-19" aria-hidden="true" tabindex="-1"></a>optB (<span class="dt">B</span> <span class="op">:@</span> <span class="dt">K</span>) <span class="dt">P</span>      <span class="ot">=</span> comb <span class="st">&quot;O&quot;</span></span>
+<span id="cb25-20"><a href="#cb25-20" aria-hidden="true" tabindex="-1"></a>optB <span class="dt">Y</span> (<span class="dt">B</span> <span class="op">:@</span> <span class="dt">K</span> <span class="op">:@</span> e) <span class="ot">=</span> ptr e</span>
+<span id="cb25-21"><a href="#cb25-21" aria-hidden="true" tabindex="-1"></a>optB <span class="dt">C</span> (<span class="dt">C</span> <span class="op">:@</span> <span class="dt">I</span>)      <span class="ot">=</span> comb <span class="st">&quot;P&quot;</span></span>
+<span id="cb25-22"><a href="#cb25-22" aria-hidden="true" tabindex="-1"></a>optB <span class="dt">I</span> e             <span class="ot">=</span> ptr e</span>
+<span id="cb25-23"><a href="#cb25-23" aria-hidden="true" tabindex="-1"></a>optB e1 e2           <span class="ot">=</span> comb <span class="st">&quot;B&quot;</span> <span class="op">.@</span> ptr e1 <span class="op">.@</span> ptr e2</span></code></pre></div>
+      <p>It is unfortunate that these patterns for <code>S</code>,
+      <code>K</code>, and the other combinators cannot also appear on
+      the right-hand side: they are tied to <code>V</code>, not
+      <code>Term</code>. Even so, we have recovered the simple
+      equational form of the rules.</p>
+      <p>All that remains is to walk the graph. For an acyclic graph,
+      the following function is sufficient:</p>
+      <div class="sourceCode" id="cb26"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- | Abstract the named dummy out of an acyclic graph</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="ot">abstract ::</span> <span class="dt">String</span> <span class="ot">-&gt;</span> <span class="dt">Ptr</span> <span class="ot">-&gt;</span> <span class="dt">Eval</span> <span class="dt">Ptr</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>abstract d p <span class="ot">=</span> <span class="kw">do</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    n <span class="ot">&lt;-</span> nodeAt p</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">case</span> n <span class="kw">of</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>        <span class="dt">Dummy</span> d&#39; <span class="op">|</span> d&#39; <span class="op">==</span> d <span class="ot">-&gt;</span> build (comb <span class="st">&quot;I&quot;</span>)</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>        <span class="dt">App</span> f a <span class="ot">-&gt;</span> <span class="kw">do</span></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>            f&#39; <span class="ot">&lt;-</span> abstract d f</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>            a&#39; <span class="ot">&lt;-</span> abstract d a</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>            h  <span class="ot">&lt;-</span> gets heap</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>            build (optS (view [] h f&#39;) (view [] h a&#39;))</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>        _ <span class="ot">-&gt;</span> build (comb <span class="st">&quot;K&quot;</span> <span class="op">.@</span> <span class="dt">TPtr</span> p)</span></code></pre></div>
+      <p>This version loses sharing. My implementation remembers which
+      cells it has already abstracted, preserving sharing and handling
+      cycles. It also skips parts of the graph that cannot reach the
+      dummy. These details do not change the rules, so I have left them
+      out of this post.</p>
+      <h2 id="conclusions">Conclusions</h2>
+      <p>Implementing bracket abstraction over graphs is not especially
+      difficult, but the heap operations buried Turner’s concise
+      equations. Separating the view, rules, and construction brought
+      those equations back.</p>
+      <p>I was fortunate to have John Hughes as my PhD co-advisor, and
+      his paper <em>Why Functional Programming Matters</em><span
+      class="citation" data-cites="DBLP:journals/cj/Hughes89"><a
+      href="#ref-DBLP:journals/cj/Hughes89"
+      role="doc-biblioref">[6]</a></span> comes to mind. He argues that
+      lazy evaluation lets us compose a producer with a consumer that
+      demands only the parts it needs. This implementation is faithful
+      to this philosophy, where the lazy view lets the rules inspect
+      only those parts of the graph necessary.</p>
+      <div id="refs" class="references csl-bib-body"
+      data-entry-spacing="0" role="list">
+      <div id="ref-schonfinkel1924bausteine" class="csl-entry"
+      role="listitem">
+      <div class="csl-left-margin">[1] </div><div
+      class="csl-right-inline">M. Schönfinkel, <span>“<span>Ü</span>ber
+      die <span>Bausteine</span> der mathematischen
+      <span>Logik</span>,”</span> <em>Mathematische annalen</em>, vol.
+      92, no. 3, pp. 305–316, 1924.</div>
+      </div>
+      <div id="ref-curry1930grundlagen" class="csl-entry"
+      role="listitem">
+      <div class="csl-left-margin">[2] </div><div
+      class="csl-right-inline">H. B. Curry, <span>“Grundlagen der
+      kombinatorischen <span>Logik</span>,”</span> <em>American journal
+      of mathematics</em>, vol. 52, no. 4, pp. 789–834, 1930.</div>
+      </div>
+      <div id="ref-DBLP:journals/spe/Turner79" class="csl-entry"
+      role="listitem">
+      <div class="csl-left-margin">[3] </div><div
+      class="csl-right-inline">D. A. Turner, <span>“A <span>New</span>
+      <span>Implementation</span> <span>Technique</span> for
+      <span>Applicative</span> <span>Languages</span>,”</span>
+      <em>Softw. Pract. Exp.</em>, vol. 9, no. 1, pp. 31–49, 1979, doi:
+      <a
+      href="https://doi.org/10.1002/SPE.4380090105">10.1002/SPE.4380090105</a>.</div>
+      </div>
+      <div id="ref-wadsworth1971" class="csl-entry" role="listitem">
+      <div class="csl-left-margin">[4] </div><div
+      class="csl-right-inline">C. P. Wadsworth, <span>“Semantics and
+      pragmatics of the lambda-calculus,”</span> PhD thesis, University
+      of Oxford, 1971. Available: <a
+      href="https://www.computerhistory.org/collections/catalog/102720343/">https://www.computerhistory.org/collections/catalog/102720343/</a></div>
+      </div>
+      <div id="ref-DBLP:conf/popl/Wadler87" class="csl-entry"
+      role="listitem">
+      <div class="csl-left-margin">[5] </div><div
+      class="csl-right-inline">P. Wadler, <span>“Views: <span>A</span>
+      way for pattern matching to cohabit with data abstraction,”</span>
+      in <em>Conference record of the fourteenth annual <span>ACM</span>
+      symposium on principles of programming languages, munich, germany,
+      january 21-23, 1987</em>, <span>ACM</span> Press, 1987, pp.
+      307–313. doi: <a
+      href="https://doi.org/10.1145/41625.41653">10.1145/41625.41653</a>.</div>
+      </div>
+      <div id="ref-DBLP:journals/cj/Hughes89" class="csl-entry"
+      role="listitem">
+      <div class="csl-left-margin">[6] </div><div
+      class="csl-right-inline">J. Hughes, <span>“Why functional
+      programming matters,”</span> <em>Comput. J.</em>, vol. 32, no. 2,
+      pp. 98–107, 1989, doi: <a
+      href="https://doi.org/10.1093/COMJNL/32.2.98">10.1093/COMJNL/32.2.98</a>.</div>
+      </div>
+      </div>
+
+    </div><br><br>
+
+    <!-- footer -->
+    <hr style="max-width: 300px;"><br>
+
+    <div style="display: flex; justify-content: center;">
+      <a href="https://github.com/Rewbert" target="_blank">
+        <img src="../../github-logo/github-mark.png" style="margin: auto; display: block; width: 60px; height: 60px; padding-right: 10px;">
+      </a>
+
+      <a href="https://www.linkedin.com/in/robert-krook-14ab97121/" target="_blank">
+        <img src="../../LinkedIn-Logos/LI-In-Bug.png" style="margin: auto; display: block; width: 60px; height: 60px; padding-left: 10px; padding-right: 10px;">
+      </a>
+
+      <a href="https://twitter.com/Rewbert" target="_blank">
+        <img src="../../x-logo/logo-black.png" style="margin: auto; display: block; width: 60px; height: 60px; padding-left: 10px;">
+      </a>
+    </div><br>
+
+  </body>
+</html>

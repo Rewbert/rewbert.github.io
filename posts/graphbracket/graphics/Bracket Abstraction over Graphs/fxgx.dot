@@ -1,0 +1,20 @@
+digraph combinator_graph {
+  graph [rankdir=TB, ordering=out, nodesep=0.5, ranksep=0.7,
+         margin=0.05, bgcolor="white"];
+  node [fontname="monospace", fontsize=13, style="filled",
+        penwidth=1.4, color="#4A5568", fontcolor="#1A202C"];
+  edge [color="#4A5568", arrowsize=0.7, penwidth=1.2];
+
+  root [shape=plaintext, label="root", style="", fontcolor="#4A5568"];
+  node [shape=circle, label="@", fillcolor="#E8F1FF", color="#3F6EA5"];
+  app; fx; gx;
+  node [shape=box];
+  f [label="f", fillcolor="#FFE8CC", color="#C56A16"];
+  g [label="g", fillcolor="#FFE8CC", color="#C56A16"];
+  x [label="x", fillcolor="#FCE8E6", color="#C0392B"];
+
+  root -> app;
+  app -> fx; app -> gx;
+  fx -> f; fx -> x;
+  gx -> g; gx -> x;
+}

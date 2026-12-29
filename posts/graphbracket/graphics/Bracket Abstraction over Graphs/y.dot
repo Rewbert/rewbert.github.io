@@ -1,0 +1,27 @@
+digraph combinator_graph {
+  graph [rankdir=TB, ordering=out, nodesep=0.6, ranksep=0.7,
+         margin=0.08, bgcolor="white"];
+  node [fontname="monospace", fontsize=13, style="filled",
+        penwidth=1.4, color="#4A5568", fontcolor="#1A202C"];
+  edge [color="#4A5568", arrowsize=0.7, penwidth=1.2];
+
+  n_before [shape=plaintext, label="n", style="", fontcolor="#4A5568"];
+  n_after  [shape=plaintext, label="n", style="", fontcolor="#4A5568"];
+  before [shape=circle, label="@", fillcolor="#E8F1FF", color="#3F6EA5"];
+  after  [shape=circle, label="@", fillcolor="#E8F1FF", color="#3F6EA5"];
+  y [shape=box, label="Y", fillcolor="#DFF5EA", color="#3A7D5B"];
+  f_before [shape=box, label="f", fillcolor="#FFE8CC", color="#C56A16"];
+  f_after  [shape=box, label="f", fillcolor="#FFE8CC", color="#C56A16"];
+
+  { rank=same; n_before; n_after; }
+  { rank=same; before; after; }
+  { rank=same; y; f_before; f_after; }
+  n_before -> before;
+  before -> y;
+  before -> f_before;
+  n_after -> after;
+  after -> f_after;
+  after -> after;
+  before -> after [style=invis, weight=10];
+  f_before -> f_after [style=invis, weight=10, constraint=false];
+}

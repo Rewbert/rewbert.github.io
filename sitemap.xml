@@ -14,7 +14,7 @@
 </url>
 <url>
 <loc>https://www.krook.dev/pages/posts.html</loc>
-<lastmod>2026-10-26</lastmod>
+<lastmod>2026-12-29</lastmod>
 </url>
 <url>
 <loc>https://www.krook.dev/pages/publications.html</loc>
@@ -103,5 +103,9 @@
 <url>
 <loc>https://www.krook.dev/posts/distributed-haskell/post.html</loc>
 <lastmod>2026-10-26</lastmod>
+</url>
+<url>
+<loc>https://www.krook.dev/posts/graphbracket/post.html</loc>
+<lastmod>2026-12-29</lastmod>
 </url>
 </urlset>

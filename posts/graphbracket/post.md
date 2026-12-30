@@ -503,9 +503,63 @@ optB I e             = ptr e
 optB e1 e2           = comb "B" .@ ptr e1 .@ ptr e2
 ```
 
-It is unfortunate that these patterns for `S`, `K`, and the other combinators cannot also appear on the right-hand side: they are tied to `V`, not `Term`. Even so, we have recovered the simple equational form of the rules.
+The rules are much clearer now, but they still use different notation on each side.
+A `V` already has the shape of a term, so we can take this one step further: instead of defining a separate `Term`, we can use `V` to describe either an existing heap cell or a new piece of graph.
 
-All that remains is to walk the graph. For an acyclic graph, the following function is sufficient:
+```haskell
+data V = V
+    { vPtr   :: Maybe Ptr
+    , vShape :: Shape
+    }
+-- the function `view` needs to be updated to wrap
+-- the pointers in `Just`
+```
+
+A view produced from the heap carries a pointer. A newly constructed term has no pointer. By making the pattern synonyms bidirectional, we can use the same notation to inspect a view and construct a term:
+
+```haskell
+pattern f :@ a <- V _ (Ap f a) where
+    f :@ a = V Nothing (Ap f a)
+
+pattern Cmb c <- V _ (Comb c) where
+    Cmb c = V Nothing (Comb c)
+
+pattern S = Cmb "S"
+pattern K = Cmb "K"
+-- and so on
+
+-- | Reuse a viewed cell or build a new term
+build :: V -> Eval Ptr
+build (V (Just p) _)     = return p
+build (V Nothing (Comb c)) = asks (prim c . snd)
+build (V Nothing (Ap f a)) = do
+    f' <- build f
+    a' <- build a
+    mkApp f' a'
+build _ = error "build: invalid term"
+```
+
+The builder reuses the pointer when one is present. Otherwise, it builds the graph described by the shape, recursively building its children. The rules now use the same notation on both sides:
+
+```haskell
+optS :: V -> V -> V
+optS K               _         = I
+optS (K :@ e1)       (K :@ e2) = K :@ (e1 :@ e2)
+optS (K :@ e1)       I         = e1
+optS (K :@ e1)       e2        = optB e1 e2
+optS e1              (K :@ e2) = optC e1 e2
+optS (B :@ e1 :@ e2) e3        = S' :@ e1 :@ e2 :@ e3
+optS e1              e2        = S :@ e1 :@ e2
+
+-- optB and optC adapted similarly
+```
+
+These rules look just like the equations we started with.
+The trade-off is that `V` now serves two purposes: it is both a view of an existing graph and a description of a graph to build.
+The types no longer separate those phases as clearly, and build has a failure case.
+Whether the simpler rules are worth that trade-off is up to the reader; I will keep my `Term` version!
+
+All that remains is to walk the graph. For an acyclic graph, the following function is sufficient (for the version with a shared `V` type):
 
 ```haskell
 -- | Abstract the named dummy out of an acyclic graph
@@ -513,13 +567,15 @@ abstract :: String -> Ptr -> Eval Ptr
 abstract d p = do
     n <- nodeAt p
     case n of
-        Dummy d' | d' == d -> build (comb "I")
+        Dummy d' | d' == d -> build I
         App f a -> do
             f' <- abstract d f
             a' <- abstract d a
             h  <- gets heap
             build (optS (view [] h f') (view [] h a'))
-        _ -> build (comb "K" .@ TPtr p)
+        _ -> do
+            h <- gets heap
+            build (K :@ view [] h p)
 ```
 
 This version loses sharing. My implementation remembers which cells it has already abstracted, preserving sharing and handling cycles. It also skips parts of the graph that cannot reach the dummy. These details do not change the rules, so I have left them out of this post.

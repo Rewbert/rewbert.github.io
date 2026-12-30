@@ -749,26 +749,82 @@ C f y x = f x y</code></pre>
 <span id="cb25-21"><a href="#cb25-21" aria-hidden="true" tabindex="-1"></a>optB <span class="dt">C</span> (<span class="dt">C</span> <span class="op">:@</span> <span class="dt">I</span>)      <span class="ot">=</span> comb <span class="st">&quot;P&quot;</span></span>
 <span id="cb25-22"><a href="#cb25-22" aria-hidden="true" tabindex="-1"></a>optB <span class="dt">I</span> e             <span class="ot">=</span> ptr e</span>
 <span id="cb25-23"><a href="#cb25-23" aria-hidden="true" tabindex="-1"></a>optB e1 e2           <span class="ot">=</span> comb <span class="st">&quot;B&quot;</span> <span class="op">.@</span> ptr e1 <span class="op">.@</span> ptr e2</span></code></pre></div>
-      <p>It is unfortunate that these patterns for <code>S</code>,
-      <code>K</code>, and the other combinators cannot also appear on
-      the right-hand side: they are tied to <code>V</code>, not
-      <code>Term</code>. Even so, we have recovered the simple
-      equational form of the rules.</p>
-      <p>All that remains is to walk the graph. For an acyclic graph,
-      the following function is sufficient:</p>
+      <p>The rules are much clearer now, but they still use different
+      notation on each side. A <code>V</code> already has the shape of a
+      term, so we can take this one step further: instead of defining a
+      separate <code>Term</code>, we can use <code>V</code> to describe
+      either an existing heap cell or a new piece of graph.</p>
       <div class="sourceCode" id="cb26"><pre
-      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- | Abstract the named dummy out of an acyclic graph</span></span>
-<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="ot">abstract ::</span> <span class="dt">String</span> <span class="ot">-&gt;</span> <span class="dt">Ptr</span> <span class="ot">-&gt;</span> <span class="dt">Eval</span> <span class="dt">Ptr</span></span>
-<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>abstract d p <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    n <span class="ot">&lt;-</span> nodeAt p</span>
-<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">case</span> n <span class="kw">of</span></span>
-<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>        <span class="dt">Dummy</span> d&#39; <span class="op">|</span> d&#39; <span class="op">==</span> d <span class="ot">-&gt;</span> build (comb <span class="st">&quot;I&quot;</span>)</span>
-<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>        <span class="dt">App</span> f a <span class="ot">-&gt;</span> <span class="kw">do</span></span>
-<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>            f&#39; <span class="ot">&lt;-</span> abstract d f</span>
-<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>            a&#39; <span class="ot">&lt;-</span> abstract d a</span>
-<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>            h  <span class="ot">&lt;-</span> gets heap</span>
-<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>            build (optS (view [] h f&#39;) (view [] h a&#39;))</span>
-<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>        _ <span class="ot">-&gt;</span> build (comb <span class="st">&quot;K&quot;</span> <span class="op">.@</span> <span class="dt">TPtr</span> p)</span></code></pre></div>
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">V</span> <span class="ot">=</span> <span class="dt">V</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>    {<span class="ot"> vPtr   ::</span> <span class="dt">Maybe</span> <span class="dt">Ptr</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>    ,<span class="ot"> vShape ::</span> <span class="dt">Shape</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a><span class="co">-- the function `view` needs to be updated to wrap</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="co">-- the pointers in `Just`</span></span></code></pre></div>
+      <p>A view produced from the heap carries a pointer. A newly
+      constructed term has no pointer. By making the pattern synonyms
+      bidirectional, we can use the same notation to inspect a view and
+      construct a term:</p>
+      <div class="sourceCode" id="cb27"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> f <span class="op">:@</span> a <span class="ot">&lt;-</span> <span class="dt">V</span> _ (<span class="dt">Ap</span> f a) <span class="kw">where</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>    f <span class="op">:@</span> a <span class="ot">=</span> <span class="dt">V</span> <span class="dt">Nothing</span> (<span class="dt">Ap</span> f a)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> <span class="dt">Cmb</span> c <span class="ot">&lt;-</span> <span class="dt">V</span> _ (<span class="dt">Comb</span> c) <span class="kw">where</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">Cmb</span> c <span class="ot">=</span> <span class="dt">V</span> <span class="dt">Nothing</span> (<span class="dt">Comb</span> c)</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> <span class="dt">S</span> <span class="ot">=</span> <span class="dt">Cmb</span> <span class="st">&quot;S&quot;</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="kw">pattern</span> <span class="dt">K</span> <span class="ot">=</span> <span class="dt">Cmb</span> <span class="st">&quot;K&quot;</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a><span class="co">-- and so on</span></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a><span class="co">-- | Reuse a viewed cell or build a new term</span></span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a><span class="ot">build ::</span> <span class="dt">V</span> <span class="ot">-&gt;</span> <span class="dt">Eval</span> <span class="dt">Ptr</span></span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a>build (<span class="dt">V</span> (<span class="dt">Just</span> p) _)     <span class="ot">=</span> <span class="fu">return</span> p</span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a>build (<span class="dt">V</span> <span class="dt">Nothing</span> (<span class="dt">Comb</span> c)) <span class="ot">=</span> asks (prim c <span class="op">.</span> <span class="fu">snd</span>)</span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a>build (<span class="dt">V</span> <span class="dt">Nothing</span> (<span class="dt">Ap</span> f a)) <span class="ot">=</span> <span class="kw">do</span></span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a>    f&#39; <span class="ot">&lt;-</span> build f</span>
+<span id="cb27-17"><a href="#cb27-17" aria-hidden="true" tabindex="-1"></a>    a&#39; <span class="ot">&lt;-</span> build a</span>
+<span id="cb27-18"><a href="#cb27-18" aria-hidden="true" tabindex="-1"></a>    mkApp f&#39; a&#39;</span>
+<span id="cb27-19"><a href="#cb27-19" aria-hidden="true" tabindex="-1"></a>build _ <span class="ot">=</span> <span class="fu">error</span> <span class="st">&quot;build: invalid term&quot;</span></span></code></pre></div>
+      <p>The builder reuses the pointer when one is present. Otherwise,
+      it builds the graph described by the shape, recursively building
+      its children. The rules now use the same notation on both
+      sides:</p>
+      <div class="sourceCode" id="cb28"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="ot">optS ::</span> <span class="dt">V</span> <span class="ot">-&gt;</span> <span class="dt">V</span> <span class="ot">-&gt;</span> <span class="dt">V</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>optS <span class="dt">K</span>               _         <span class="ot">=</span> <span class="dt">I</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>optS (<span class="dt">K</span> <span class="op">:@</span> e1)       (<span class="dt">K</span> <span class="op">:@</span> e2) <span class="ot">=</span> <span class="dt">K</span> <span class="op">:@</span> (e1 <span class="op">:@</span> e2)</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>optS (<span class="dt">K</span> <span class="op">:@</span> e1)       <span class="dt">I</span>         <span class="ot">=</span> e1</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>optS (<span class="dt">K</span> <span class="op">:@</span> e1)       e2        <span class="ot">=</span> optB e1 e2</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>optS e1              (<span class="dt">K</span> <span class="op">:@</span> e2) <span class="ot">=</span> optC e1 e2</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>optS (<span class="dt">B</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2) e3        <span class="ot">=</span> <span class="dt">S&#39;</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2 <span class="op">:@</span> e3</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>optS e1              e2        <span class="ot">=</span> <span class="dt">S</span> <span class="op">:@</span> e1 <span class="op">:@</span> e2</span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a><span class="co">-- optB and optC adapted similarly</span></span></code></pre></div>
+      <p>These rules look just like the equations we started with. The
+      trade-off is that <code>V</code> now serves two purposes: it is
+      both a view of an existing graph and a description of a graph to
+      build. The types no longer separate those phases as clearly, and
+      build has a failure case. Whether the simpler rules are worth that
+      trade-off is up to the reader; I will keep my <code>Term</code>
+      version!</p>
+      <p>All that remains is to walk the graph. For an acyclic graph,
+      the following function is sufficient (for the version with a
+      shared <code>V</code> type):</p>
+      <div class="sourceCode" id="cb29"><pre
+      class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- | Abstract the named dummy out of an acyclic graph</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="ot">abstract ::</span> <span class="dt">String</span> <span class="ot">-&gt;</span> <span class="dt">Ptr</span> <span class="ot">-&gt;</span> <span class="dt">Eval</span> <span class="dt">Ptr</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>abstract d p <span class="ot">=</span> <span class="kw">do</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>    n <span class="ot">&lt;-</span> nodeAt p</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">case</span> n <span class="kw">of</span></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>        <span class="dt">Dummy</span> d&#39; <span class="op">|</span> d&#39; <span class="op">==</span> d <span class="ot">-&gt;</span> build <span class="dt">I</span></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>        <span class="dt">App</span> f a <span class="ot">-&gt;</span> <span class="kw">do</span></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>            f&#39; <span class="ot">&lt;-</span> abstract d f</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>            a&#39; <span class="ot">&lt;-</span> abstract d a</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>            h  <span class="ot">&lt;-</span> gets heap</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>            build (optS (view [] h f&#39;) (view [] h a&#39;))</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>        _ <span class="ot">-&gt;</span> <span class="kw">do</span></span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a>            h <span class="ot">&lt;-</span> gets heap</span>
+<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a>            build (<span class="dt">K</span> <span class="op">:@</span> view [] h p)</span></code></pre></div>
       <p>This version loses sharing. My implementation remembers which
       cells it has already abstracted, preserving sharing and handling
       cycles. It also skips parts of the graph that cannot reach the

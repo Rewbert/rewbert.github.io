@@ -585,3 +585,7 @@ This version loses sharing. My implementation remembers which cells it has alrea
 Implementing bracket abstraction over graphs is not especially difficult, but the heap operations buried Turner's concise equations. Separating the view, rules, and construction brought those equations back.
 
 I was fortunate to have John Hughes as my PhD co-advisor, and his paper _Why Functional Programming Matters_[@DBLP:journals/cj/Hughes89] comes to mind. He argues that lazy evaluation lets us compose a producer with a consumer that demands only the parts it needs. This implementation is faithful to this philosophy, where the lazy view lets the rules inspect only those parts of the graph necessary.
+
+## Acknowledgements
+
+Lennart Augustsson pointed out that the equations using `Term` might be improved further, which led to the version with `V` as both the view into the graph, and description of yet-to-be-constructed graphs. Thanks!

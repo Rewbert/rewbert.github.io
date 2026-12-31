@@ -1,6 +1,6 @@
 ---
 title: "Bracket Abstraction over Combinator Graphs"
-description: "Explore bracket abstraction, SKI combinators and graph reduction, and implement combinator graph transformations in Haskell for MicroHs partial evaluation."
+description: "This post explores how to implement bracket abstraction over a graph, without loosing the nice equations from tree-based bracket abstraction."
 keywords: "haskell, bracket abstraction, combinator graphs, combinatory logic, ski combinators, graph reduction, lambda calculus, functional language compilation, microhs, microhaskell, partial evaluation, lazy evaluation, pattern matching, haskell views"
 url: "https://www.krook.dev/posts/graphbracket/post.html"
 image: "https://www.krook.dev/resources/me.jpg"
